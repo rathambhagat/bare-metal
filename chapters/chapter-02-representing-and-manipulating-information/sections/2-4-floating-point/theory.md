@@ -76,4 +76,39 @@ A final category of values occurs when the exponent field is all ones. When the 
 
 ## 2.4.3 Example Numbers
 
+### General properties of k bit exponent and n bit fraction:
+- The value +0.0 always has a bit representation of all zeros.
+- The smallest positive denormalized value has a bit representation consisting of a 1 in the least significant bit position and otherwise all zeros. It has a fraction (and significand) value  $M = f = 2^{-n}$  and an exponent value  $E = -2^{k-1} + 2$ . The numeric value is therefore  $V = 2^{-n-2^{k-1}+2}$ .
+- The largest denormalized value has a bit representation consisting of an exponent field of all zeros and a fraction field of all ones. It has a fraction (and significand) value  $M = f = 1 2^{-n}$  (which we have written  $1 \epsilon$ ) and an exponent value  $E = -2^{k-1} + 2$ . The numeric value is therefore  $V = (1 2^{-n}) \times 2^{-2^{k-1}+2}$ , which is just slightly smaller than the smallest normalized value.
+- The smallest positive normalized value has a bit representation with a 1 in the least significant bit of the exponent field and otherwise all zeros. It has asignificand value M = 1 and an exponent value  $E = -2^{k-1} + 2$ . The numeric value is therefore  $V = 2^{-2^{k-1}+2}$ .
+- The value 1.0 has a bit representation with all but the most significant bit of the exponent field equal to 1 and all other bits equal to 0. Its significand value is M = 1 and its exponent value is E = 0.
+- The largest normalized value has a bit representation with a sign bit of 0, the least significant bit of the exponent equal to 0, and all other bits equal to 1. It has a fraction value of  $f = 1 2^{-n}$ , giving a significand  $M = 2 2^{-n}$  (which we have written  $2 \epsilon$ .) It has an exponent value  $E = 2^{k-1} 1$ , giving a numeric value  $V = (2 2^{-n}) \times 2^{2^{k-1}-1} = (1 2^{-n-1}) \times 2^{2^{k-1}}$ .
+
+## 2.4.4 Rounding
+
+The IEEE floating-point format defines four different *rounding modes*. The default method finds a closest match, while the other three can be used for computing upper and lower bounds.
+The other three modes produce guaranteed bounds on the actual value. These can be useful in some numerical applications. Round-toward-zero mode rounds positive numbers downward and negative numbers upward, giving a value  $\hat{x}$  such that  $|\hat{x}| \le |x|$ . Round-down mode rounds both positive and negative numbers downward, giving a value  $x^-$  such that  $x^- \le x$ . Round-up mode rounds both positive and negative numbers upward, giving a value  $x^+$  such that  $x < x^+$ .
+
+## 2.4.5 Floating Point Operations
+
+We saw earlier that integer addition, both unsigned and two's complement, forms an abelian group. Addition over real numbers also forms an abelian group, but we must consider what effect rounding has on these properties. Let us define *x* +<sup>f</sup> *y* to be *Round(x* + *y)*. This operation is defined for all values of *x* and *y*, although it may yield infinity even when both *x* and *y* are real numbers due to overflow. The operation is commutative, with *x* +<sup>f</sup> *y* = *y* +<sup>f</sup> *x* for all values of *x* and *y*. On the other hand, the operation is not associative. For example, with singleprecision floating point the expression (3.14+1e10)-1e10 evaluates to 0.0—the value 3.14 is lost due to rounding. On the other hand, the expression 3.14+(1e10- 1e10) evaluates to 3.14. As with an abelian group, most values have inverses under floating-point addition, that is, *x* +<sup>f</sup> −*x* = 0. The exceptions are infinities (since +∞ − ∞ = *NaN*), and *NaN*s, since *NaN* +<sup>f</sup> *x* = *NaN* for any *x*.
+On the other hand, floating-point multiplication satisfies the following monotonicity properties for any values of *a*, *b*, and *c* other than *NaN*:
+
+$$a \ge b$$
+ and  $c \ge 0 \Rightarrow a *^{f} c \ge b *^{f} c$   
+ $a \ge b$  and  $c \le 0 \Rightarrow a *^{f} c \le b *^{f} c$
+In addition, we are also guaranteed that *a* \*<sup>f</sup> *a* ≥ 0, as long as *a* = *NaN*. As we saw earlier, none of these monotonicity properties hold for unsigned or two's complement multiplication.
+
+## 2.4.6 Floating Point in C
+
+All versions of C provide two different floating-point data types: float and double. On machines that support IEEE floating point, these data types correspond to single- and double-precision floating point. In addition, the machines use the round-to-even rounding mode. Unfortunately, since the C standards do not require the machine to use IEEE floating point, there are no standard methods to change the rounding mode or to get special values such as −0, +∞, −∞, or *NaN*. Most systems provide a combination of include (.h) files and procedure libraries to provide access to these features, but the details vary from one system to another. For example, the GNU compiler gcc defines program constants INFINITY (for +∞) and NAN (for *NaN*) when the following sequence occurs in the program file:
+
+You cannot use any include files (such as math.h), but you can make use of the fact that the largest finite number that can be represented with double precision is around 1*.*8 × 10308.
+
+When casting values between int, float, and double formats, the program changes the numeric values and the bit representations as follows (assuming data type int is 32 bits):
+
+- . From int to float, the number cannot overflow, but it may be rounded.
+- . From int or float to double, the exact numeric value can be preserved because double has both greater range (i.e., the range of representable values), as well as greater precision (i.e., the number of significant bits).
+- . From double to float, the value can overflow to +∞ or −∞, since the range is smaller. Otherwise, it may be rounded, because the precision is smaller.
+- . From float or double to int, the value will be rounded toward zero. For example, 1*.*999 will be converted to 1, while −1*.*999 will be converted to −1. Furthermore, the value may overflow. The C standards do not specify a fixed result for this case. Intel-compatible microprocessors designate the bit pattern [10 *...* 00] (*TMin<sup>w</sup>* for word size *w*) as an *integer indefinite* value. Any conversion from floating point to integer that cannot assign a reasonable integer approximation yields this value. Thus, the expression (int) +1e10 yields -21483648, generating a negative value from a positive one.
 
